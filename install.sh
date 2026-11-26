@@ -8,11 +8,6 @@
 #   MPS_DOCKER_ENABLE_PACKAGES   skip engine packages when 0
 set -euo pipefail
 
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-SUDO=""
-[[ ${EUID} -eq 0 ]] || SUDO="sudo"
-
 #--- Distro detection -----------------------------------------------------------
 detect_distro() {
     local id
@@ -28,6 +23,8 @@ detect_distro() {
 }
 
 #--- System: engine packages (best-effort) --------------------------------------
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 case "$(detect_distro)" in
     debian) "${SRC}/install-debian.sh" || echo "==> WARN: install-debian.sh failed; continuing" ;;
     fedora)  "${SRC}/install-fedora.sh" || echo "==> WARN: install-fedora.sh failed; continuing" ;;
