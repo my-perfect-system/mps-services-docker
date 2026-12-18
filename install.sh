@@ -33,6 +33,11 @@ esac
 
 if command -v docker >/dev/null 2>&1; then
     echo "mps-services-docker installed: $(docker --version)"
+    if docker compose version >/dev/null 2>&1; then
+        echo "compose plugin: $(docker compose version)"
+    else
+        echo "==> WARN: docker compose plugin not usable — check the distro script output above" >&2
+    fi
 else
     echo "==> WARN: docker engine not on PATH — check the distro script output above" >&2
 fi

@@ -26,9 +26,16 @@ packaged_major="$(${SUDO} dnf -q repoquery --queryformat '%{version}' moby-engin
     | sort -V | tail -1 | cut -d. -f1)"
 
 if [ -n "${packaged_major}" ] && [ "${packaged_major}" -ge "${MIN_ENGINE_VERSION}" ]; then
-    # Packaged engine is current enough
+    # Packaged engine is current enough. Fedora carries no
+    # docker-compose-plugin package — docker-compose ships as a STANDALONE
+    # v2 binary the docker CLI never loads as a plugin. Link it into the CLI
+    # plugin discovery dir (/usr/local/lib — rpm-clean, nothing owns it) so
+    # `docker compose` works; the docker-ce path below and the Debian suite
+    # ship the real plugin natively and need no link.
     ${SUDO} dnf install -y moby-engine docker-compose
-    echo "mps-services-docker Fedora packages installed (packaged moby-engine ${packaged_major}.x)"
+    ${SUDO} install -d -m 0755 /usr/local/lib/docker/cli-plugins
+    ${SUDO} ln -sf /usr/bin/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
+    echo "mps-services-docker Fedora packages installed (packaged moby-engine ${packaged_major}.x, compose linked as CLI plugin)"
 else
     # Packaged engine missing or too old — official Docker dnf repository
     ${SUDO} tee /etc/yum.repos.d/docker-ce.repo > /dev/null <<'EOF'
