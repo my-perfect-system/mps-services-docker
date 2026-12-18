@@ -26,16 +26,18 @@ packaged_major="$(${SUDO} dnf -q repoquery --queryformat '%{version}' moby-engin
     | sort -V | tail -1 | cut -d. -f1)"
 
 if [ -n "${packaged_major}" ] && [ "${packaged_major}" -ge "${MIN_ENGINE_VERSION}" ]; then
-    # Packaged engine is current enough. Fedora carries no
-    # docker-compose-plugin package — docker-compose ships as a STANDALONE
-    # v2 binary the docker CLI never loads as a plugin. Link it into the CLI
-    # plugin discovery dir (/usr/local/lib — rpm-clean, nothing owns it) so
-    # `docker compose` works; the docker-ce path below and the Debian suite
-    # ship the real plugin natively and need no link.
+    # Packaged engine is current enough. The docker-compose package ships
+    # the Compose v2 CLI plugin NATIVELY at
+    # /usr/libexec/docker/cli-plugins/docker-compose — `docker compose`
+    # works out of the box, no linking needed. Do NOT symlink
+    # /usr/bin/docker-compose into a plugin discovery dir: that binary is a
+    # small re-exec SHIM (≈3 MB vs the plugin's ≈31 MB) wrapping
+    # `docker compose`, so a plugin-dir entry pointing at it makes every
+    # `docker compose` call loop forever (docker → plugin → shim → docker
+    # → plugin → …). The docker-ce path below and the Debian suite ship the
+    # real plugin natively as well.
     ${SUDO} dnf install -y moby-engine docker-compose
-    ${SUDO} install -d -m 0755 /usr/local/lib/docker/cli-plugins
-    ${SUDO} ln -sf /usr/bin/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
-    echo "mps-services-docker Fedora packages installed (packaged moby-engine ${packaged_major}.x, compose linked as CLI plugin)"
+    echo "mps-services-docker Fedora packages installed (packaged moby-engine ${packaged_major}.x)"
 else
     # Packaged engine missing or too old — official Docker dnf repository
     ${SUDO} tee /etc/yum.repos.d/docker-ce.repo > /dev/null <<'EOF'
